@@ -44,7 +44,7 @@ func Stubs_mcall(fn func(*g)) {
 //	})
 //	... use x ...
 func Stubs_systemstack(fn func()) {
-	systemstack(fn)
+	systemstack(func() { fn() })
 }
 
 // in internal/bytealg/equal_*.s

@@ -1472,111 +1472,11 @@ func reusePackage(p *Package, stk *ImportStack) *Package {
 // is allowed to import p.
 // If the import is allowed, disallowInternal returns the original package p.
 // If not, it returns a new package containing just an appropriate error.
+//
+// With LowGo, this always returns nil, thereby making every package able to
+// import any internal package.
 func disallowInternal(ld *modload.Loader, ctx context.Context, srcDir string, importer *Package, importerPath string, p *Package, stk *ImportStack) *PackageError {
-	// golang.org/s/go14internal:
-	// An import of a path containing the element “internal”
-	// is disallowed if the importing code is outside the tree
-	// rooted at the parent of the “internal” directory.
-
-	// There was an error loading the package; stop here.
-	if p.Error != nil {
-		return nil
-	}
-
-	// The generated 'testmain' package is allowed to access testing/internal/...,
-	// as if it were generated into the testing directory tree
-	// (it's actually in a temporary directory outside any Go tree).
-	// This cleans up a former kludge in passing functionality to the testing package.
-	if str.HasPathPrefix(p.ImportPath, "testing/internal") && importerPath == "testmain" {
-		return nil
-	}
-
-	// We can't check standard packages with gccgo.
-	if cfg.BuildContext.Compiler == "gccgo" && p.Standard {
-		return nil
-	}
-
-	// The sort package depends on internal/reflectlite, but during bootstrap
-	// the path rewriting causes the normal internal checks to fail.
-	// Instead, just ignore the internal rules during bootstrap.
-	if p.Standard && strings.HasPrefix(importerPath, "bootstrap/") {
-		return nil
-	}
-
-	// importerPath is empty: we started
-	// with a name given on the command line, not an
-	// import. Anything listed on the command line is fine.
-	if importerPath == "" {
-		return nil
-	}
-
-	// Check for "internal" element: three cases depending on begin of string and/or end of string.
-	i, ok := findInternal(p.ImportPath)
-	if !ok {
-		return nil
-	}
-
-	// Internal is present.
-	// Map import path back to directory corresponding to parent of internal.
-	if i > 0 {
-		i-- // rewind over slash in ".../internal"
-	}
-
-	// FIPS-140 snapshots are special, because they comes from a non-GOROOT
-	// directory, so the usual directory rules don't work apply, or rather they
-	// apply differently depending on whether we are using a snapshot or the
-	// in-tree copy of the code. We apply a consistent rule here:
-	// crypto/internal/fips140 can only see crypto/internal, never top-of-tree internal.
-	// Similarly, crypto/... can see crypto/internal/fips140 even though the usual rules
-	// would not allow it in snapshot mode.
-	if str.HasPathPrefix(importerPath, "crypto") && str.HasPathPrefix(p.ImportPath, "crypto/internal/fips140") {
-		return nil // crypto can use crypto/internal/fips140
-	}
-	if str.HasPathPrefix(importerPath, "crypto/internal/fips140") {
-		if str.HasPathPrefix(p.ImportPath, "crypto/internal") {
-			return nil // crypto/internal/fips140 can use crypto/internal
-		}
-		goto Error
-	}
-
-	if p.Module == nil {
-		parent := p.Dir[:i+len(p.Dir)-len(p.ImportPath)]
-
-		if str.HasFilePathPrefix(filepath.Clean(srcDir), filepath.Clean(parent)) {
-			return nil
-		}
-
-		// Look for symlinks before reporting error.
-		srcDir = expandPath(srcDir)
-		parent = expandPath(parent)
-		if str.HasFilePathPrefix(filepath.Clean(srcDir), filepath.Clean(parent)) {
-			return nil
-		}
-	} else {
-		// p is in a module, so make it available based on the importer's import path instead
-		// of the file path (https://golang.org/issue/23970).
-		if importer.Internal.CmdlineFiles {
-			// The importer is a list of command-line files.
-			// Pretend that the import path is the import path of the
-			// directory containing them.
-			// If the directory is outside the main modules, this will resolve to ".",
-			// which is not a prefix of any valid module.
-			importerPath, _ = ld.MainModules.DirImportPath(ld, ctx, importer.Dir)
-		}
-		parentOfInternal := p.ImportPath[:i]
-		if str.HasPathPrefix(importerPath, parentOfInternal) {
-			return nil
-		}
-	}
-
-Error:
-	// Internal is present, and srcDir is outside parent's tree. Not allowed.
-	perr := &PackageError{
-		alwaysPrintStack: true,
-		ImportStack:      stk.Copy(),
-		Err:              ImportErrorf(p.ImportPath, "use of internal package %s not allowed", p.ImportPath),
-	}
-	return perr
+	return nil
 }
 
 // findInternal looks for the final "internal" path element in the given import path.
