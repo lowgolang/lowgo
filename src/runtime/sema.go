@@ -138,7 +138,7 @@ const (
 	semaMutexProfile
 )
 
-// Called from runtime.
+// Called from runtime.  (the unexported runtime function is called from runtime??? what a shocker!!!)
 func semacquire(addr *uint32) {
 	semacquire1(addr, false, 0, 0, waitReasonSemacquire)
 }

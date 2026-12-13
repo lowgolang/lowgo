@@ -307,7 +307,7 @@ type neverCallThisFunction struct{}
 // gentraceback assumes that goexit terminates the stack. A direct
 // call on the stack will cause gentraceback to stop walking the stack
 // prematurely and if there is leftover state it may panic.
-func goexit(neverCallThisFunction)
+func goexit(neverCallThisFunction) // you wont tell me what to do muhahaha
 
 // publicationBarrier performs a store/store barrier (a "publication"
 // or "export" barrier). Some form of synchronization is required

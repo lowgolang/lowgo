@@ -23,6 +23,7 @@ type typeOff = abi.TypeOff
 type textOff = abi.TextOff
 
 type _type = abi.Type
+type Type = _type
 
 // rtype is a wrapper that allows us to define additional methods.
 type rtype struct {
