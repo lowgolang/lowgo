@@ -43,15 +43,11 @@ func Stubs_mcall(fn func(*g)) {
 //		x = bigcall(y)
 //	})
 //	... use x ...
-//
-//go:noescape
 func Stubs_systemstack(fn func()) {
 	systemstack(fn)
 }
 
 // in internal/bytealg/equal_*.s
-//
-//go:noescape
 func Stubs_memequal(a, b unsafe.Pointer, size uintptr) bool {
 	return memequal(a, b, size)
 }
@@ -139,8 +135,6 @@ func Stubs_setg(gg *g) {
 // Arguments passed through to reflectcall do not escape. The type is used
 // only in a very limited callee of reflectcall, the stackArgs are copied, and
 // regArgs is only used in the reflectcall frame.
-//
-//go:noescape
 func Stubs_reflectcall(stackArgsType *_type, fn, stackArgs unsafe.Pointer, stackArgsSize, stackRetOffset, frameSize uint32, regArgs *abi.RegArgs) {
 	reflectcall(stackArgsType, fn, stackArgs, stackArgsSize, stackRetOffset, frameSize, regArgs)
 }
@@ -198,7 +192,6 @@ func Stubs_vzeroupper() {
 	vzeroupper()
 }
 
-//go:noescape
 func Stubs_asmcgocall(fn, arg unsafe.Pointer) int32 {
 	return asmcgocall(fn, arg)
 }
