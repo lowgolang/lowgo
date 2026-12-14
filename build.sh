@@ -1,6 +1,9 @@
 #!/bin/sh
 set -e
 
+export REPOROOT="$(dirname $(realpath ${0}))"
+cd ${REPOROOT}
+
 FAILED=0
 
 info () {

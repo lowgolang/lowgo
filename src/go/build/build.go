@@ -341,6 +341,7 @@ func defaultContext() Context {
 	c.GOPATH = envOr("GOPATH", defaultGOPATH())
 	c.Compiler = runtime.Compiler
 	c.ToolTags = append(c.ToolTags, buildcfg.ToolTags...)
+	c.ToolTags = append(c.ToolTags, "lowgo")
 
 	defaultToolTags = append([]string{}, c.ToolTags...) // our own private copy
 

@@ -15,7 +15,6 @@ import (
 	"debug/elf"
 	"fmt"
 	"internal/abi"
-	"internal/buildcfg"
 	"io"
 	"iter"
 	"log"
@@ -2527,87 +2526,9 @@ var blockedLinknames = map[string][]string{
 }
 
 // check if a linkname reference to symbol s from refpkg is allowed
-func (l *Loader) checkLinkname(refpkg *oReader, name string, s Sym) {
-	if l.flags&FlagCheckLinkname == 0 {
-		return
-	}
-
-	pkg := refpkg.unit.Lib.Pkg
-	error := func() {
-		log.Fatalf("%s: invalid reference to %s", pkg, name)
-	}
-	pkgs, ok := blockedLinknames[name]
-	if ok {
-		for _, p := range pkgs {
-			if pkg == p {
-				return // pkg is allowed
-			}
-			// crypto/internal/fips140/vX.Y.Z/... is the frozen version of
-			// crypto/internal/fips140/... and is similarly allowed.
-			if strings.HasPrefix(pkg, "crypto/internal/fips140/v") {
-				parts := strings.Split(pkg, "/")
-				parts = append(parts[:3], parts[4:]...)
-				pkg := strings.Join(parts, "/")
-				if pkg == p {
-					return
-				}
-			}
-		}
-		error()
-	}
-	r, li := l.toLocal(s)
-	if r == l.extReader { // referencing external symbol is okay
-		return
-	}
-	if !r.Std() { // For now, only check for symbols defined in std
-		return
-	}
-	if r.unit.Lib.Pkg == pkg { // assembly reference from same package
-		return
-	}
-	osym := r.Sym(li)
-	if r.FromAssembly() && !osym.IsLinknameStd() && !osym.IsLinkname() {
-		if strings.HasPrefix(name, pkg) {
-			// Allow if by name it is pushed to pkg, e.g. in package a,
-			// an assembly function is defined as b.F, then it is allowed
-			// to be used in package b.
-			return
-		}
-		if !strings.Contains(name, ".") {
-			// Symbol without "." in its name is meant to be accessed
-			// in non-Go code. Usually non-Go access is not checked, but
-			// it can also be from Go code via assembly or linkname.
-			// Notable member of the hall of shame is
-			// github.com/ebitengine/purego accessing crosscall2.
-			return
-		}
-		// For an assembly symbol, check if there is a linkname applied
-		// to its ABI wrapper.
-		if !buildcfg.Experiment.RegabiWrappers {
-			// If ABI wrapper is not enabled (i.e. non-regabi platform),
-			// permit for now, as there is no good way to check.
-			return
-		}
-		otherABI := 1 - abiToVer(osym.ABI(), r.version) // for now, we only have ABI 0 and 1
-		w := l.Lookup(name, otherABI)                   // TODO: use an aux symbol instead of name lookup?
-		if w != 0 {
-			r, li = l.toLocal(w)
-			osym = r.Sym(li)
-		}
-	}
-	if osym.IsLinknameStd() {
-		// It is pushed with linknamestd. Allow only pulls from the
-		// standard library.
-		if refpkg.Std() {
-			return
-		}
-	}
-	if osym.IsLinkname() {
-		// Allow if the def has a linkname (push).
-		return
-	}
-	error()
-}
+//
+// With LowGo, this does nothing.
+func (l *Loader) checkLinkname(refpkg *oReader, name string, s Sym) {}
 
 // TopLevelSym tests a symbol (by name and kind) to determine whether
 // the symbol first class sym (participating in the link) or is an
